@@ -294,11 +294,13 @@ export async function scanInstructionDocuments(
     if (scannedRoots.includes(realRoot)) continue
     scannedRoots.push(realRoot)
     const walked = await walk(realRoot, names, rulesDirectories, options.maxDepth ?? MAX_DEPTH)
-    directories.push(...walked.directories.map((path) => ({
-      projectRoot: realRoot,
-      path,
-      relativeDirectory: relative(realRoot, path) || '.',
-    })))
+    for (const path of walked.directories) {
+      directories.push({
+        projectRoot: realRoot,
+        path,
+        relativeDirectory: relative(realRoot, path) || '.',
+      })
+    }
     for (const path of walked.files) {
       const document = await readDocument(path, 'project', realRoot, realRoot)
       if (document) documents.set(path, document)

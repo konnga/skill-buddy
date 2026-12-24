@@ -1,7 +1,7 @@
-import { promises as fs } from 'node:fs'
+import { type Dirent, promises as fs } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { dirname, join } from 'node:path'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { diagnoseInstructions } from './diagnostics.js'
 import { scanInstructionDocuments } from './scanner.js'
 
@@ -15,6 +15,34 @@ async function createProject(): Promise<string> {
 
 afterEach(async () => {
   await Promise.all(cleanup.splice(0).map((path) => fs.rm(path, { recursive: true, force: true })))
+})
+
+it('preserves directory order for projects larger than the argument limit', async () => {
+  const root = await fs.realpath(await createProject())
+  const children = Array.from({ length: 400 }, (_, index) => ({
+    name: String(index),
+    isDirectory: () => true,
+    isSymbolicLink: () => false,
+  }))
+  // Reuse one directory listing for both levels of a virtual tree.
+  type Entry = Pick<Dirent, 'name' | 'isDirectory' | 'isSymbolicLink'>
+  const reader: { readdir(path: string, options: { withFileTypes: true }): Promise<Entry[]> } = fs
+  const readdir = vi.spyOn(reader, 'readdir').mockImplementation(async (path) =>
+    path === root || dirname(path) === root ? children : [],
+  )
+  try {
+    const { directories } = await scanInstructionDocuments([root], { includeGlobal: false })
+    expect(directories).toHaveLength(160401)
+    expect(directories[0]?.relativeDirectory).toBe('.')
+    expect(directories[2]?.relativeDirectory).toBe(join('0', '0'))
+    expect(directories.at(-1)).toEqual({
+      projectRoot: root,
+      path: join(root, '399', '399'),
+      relativeDirectory: join('399', '399'),
+    })
+  } finally {
+    readdir.mockRestore()
+  }
 })
 
 describe('instruction bridge scanning', () => {
