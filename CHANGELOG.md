@@ -2,6 +2,18 @@
 
 All notable changes to SkillBuddy are documented in this file.
 
+## 0.2.1 - 2026-12-24
+
+### Fixed
+
+- Fixed a `Maximum call stack size exceeded` error when scanning AI instruction files in projects with a large number of subdirectories.
+
+---
+
+### 修复
+
+- 修复在包含大量子目录的项目中扫描 AI 指令时触发 `Maximum call stack size exceeded` 栈溢出的问题。
+
 ## 0.2.0 - 2026-11-12
 
 ### Added
